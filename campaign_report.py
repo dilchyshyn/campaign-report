@@ -15,6 +15,8 @@ def read_rows(path):
                 "hour": row["hour"],
                 "abandon": float(row["abandon_rate_pct"]),
                 "talk": float(row["avg_talk_time_sec"]),
+                "attempts": row.get("attempts") or "немає даних",
+                "connects": row.get("connects") or "немає даних",
             }
             for row in csv.DictReader(f)
         ]
@@ -26,6 +28,10 @@ def high_abandon(rows):
 
 def unusual_talk(rows, median):
     return [r for r in rows if abs(r["talk"] - median) > median * MAX_TALK_DEVIATION]
+
+
+def calls(row):
+    return f"набрано: {row['attempts']}, відповіли: {row['connects']}"
 
 
 def main():
@@ -43,12 +49,12 @@ def main():
 
     print(f"Години, де abandon_rate_pct > {MAX_ABANDON_PCT}:")
     for r in high_abandon(rows):
-        print(f"  {r['hour']}  {r['abandon']}%")
+        print(f"  {r['hour']}  {r['abandon']}%  ({calls(r)})")
 
     median = statistics.median(r["talk"] for r in rows)
     print(f"\nГодини, де avg_talk_time_sec відхиляється від медіани ({median} с) більш ніж на 40%:")
     for r in unusual_talk(rows, median):
-        print(f"  {r['hour']}  {r['talk']:.0f} с  ({(r['talk'] - median) / median:+.0%})")
+        print(f"  {r['hour']}  {r['talk']:.0f} с  ({(r['talk'] - median) / median:+.0%}; {calls(r)})")
 
 
 if __name__ == "__main__":
